@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
@@ -97,9 +98,27 @@ fun GroupsScreen(store: Store, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Group?>(null) }
+    var selected by rememberSaveable { mutableStateOf(setOf<String>()) }
+    val chosen = store.groups.filter { it.id in selected }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Crunchy – skupiny") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Crunchy – skupiny") },
+                actions = {
+                    if (store.groups.isNotEmpty()) {
+                        TextButton(onClick = {
+                            selected = if (chosen.size == store.groups.size) emptySet()
+                            else store.groups.map { it.id }.toSet()
+                        }) { Text(if (chosen.size == store.groups.size) "Zrušit výběr" else "Vybrat vše") }
+                    }
+                    TextButton(
+                        onClick = { shareGroupsAsTxt(context, chosen) },
+                        enabled = chosen.isNotEmpty(),
+                    ) { Text("Sdílet (${chosen.size})") }
+                },
+            )
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = { creating = true }) { Text("+", style = MaterialTheme.typography.headlineMedium) }
         },
@@ -116,7 +135,11 @@ fun GroupsScreen(store: Store, onOpen: (String) -> Unit) {
             ) {
                 itemsIndexed(store.groups, key = { _, g -> g.id }) { _, g ->
                     Card(Modifier.fillMaxWidth().clickable { onOpen(g.id) }) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = g.id in selected,
+                                onCheckedChange = { on -> selected = if (on) selected + g.id else selected - g.id },
+                            )
                             Column(Modifier.weight(1f)) {
                                 Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("${g.codes.size} kódů", style = MaterialTheme.typography.bodySmall)
@@ -283,6 +306,23 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
         confirmButton = { TextButton(onClick = { onOk(text) }) { Text("OK") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Zrušit") } },
     )
+}
+
+/** Sdílí vybrané skupiny jako .txt: „Název:“ a pod ním jednotlivá SN, skupiny oddělené prázdným řádkem. */
+private fun shareGroupsAsTxt(context: Context, groups: List<Group>) {
+    if (groups.isEmpty()) return
+    val text = groups.joinToString("\n\n") { g -> (listOf("${g.name}:") + g.codes).joinToString("\n") } + "\n"
+    runCatching {
+        val dir = java.io.File(context.cacheDir, "share").apply { mkdirs() }
+        val fileName = if (groups.size == 1) groups[0].name.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(60) else "crunchy"
+        val file = java.io.File(dir, "$fileName.txt").apply { writeText(text) }
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(Intent.createChooser(send, null))
+    }.onFailure { Toast.makeText(context, "Sdílení se nepovedlo", Toast.LENGTH_LONG).show() }
 }
 
 private fun copyToClipboard(context: Context, label: String, text: String) {
