@@ -185,7 +185,7 @@ fun GroupScreen(store: Store, group: Group, onBack: () -> Unit) {
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
             if (cameraOn) {
-                Box(Modifier.fillMaxWidth().height(260.dp)) {
+                Box(Modifier.fillMaxWidth().height(320.dp)) {
                     ScannerView(
                         torch = torch,
                         onTorchSupport = { hasTorch = it },
