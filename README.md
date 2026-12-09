@@ -1,6 +1,6 @@
 # Crunchy
 
-Android appka pro skenování EAN/UPC čárových kódů.
+Android appka pro skenování čárových kódů (EAN, UPC, Code 128, QR …).
 
 - Skenování kamerou (CameraX + ML Kit), EAN-13, EAN-8, UPC-A, UPC-E
 - Tlačítko pro přísvit (svítilnu)

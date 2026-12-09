@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -83,15 +84,16 @@ fun ScannerView(
     val scanner = remember {
         BarcodeScanning.getClient(
             BarcodeScannerOptions.Builder()
-                .setBarcodeFormats(
-                    Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8,
-                    Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E,
-                )
+                // Vöechny form·ty: EAN/UPC, Code 128/39/93, ITF, Codabar, QRÖ
+                .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
                 .build()
         )
     }
     val previewView = remember {
-        PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
+        PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
     }
     val preview = remember { Preview.Builder().setResolutionSelector(highRes()).build() }
     val analysis = remember {
@@ -190,7 +192,7 @@ fun ScannerView(
         camera?.cameraControl?.setZoomRatio(v)
     }
 
-    Box(modifier) {
+    Box(modifier.clipToBounds()) {
         androidx.compose.ui.viewinterop.AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
 
         // Gesta: klepnut√≠ = zaost≈ôit, ≈°t√≠pnut√≠ = zoom.
